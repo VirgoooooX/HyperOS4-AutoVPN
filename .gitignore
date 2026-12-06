@@ -1,0 +1,26 @@
+# Build & release outputs
+/dist/
+/build/
+*.zip
+
+# Local config, logs & research artifacts
+/local-config/
+/local-research/
+*.log
+*.pid
+.env
+.env.*
+!.env.example
+
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

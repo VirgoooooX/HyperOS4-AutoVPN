@@ -1,0 +1,6 @@
+id=auto_flclash_wifi
+name=AutoVPN for HyperOS 4
+version=v1.1.0
+versionCode=2
+author=VirgoooooX
+description=连上家里 WiFi 自动静默关闭 FlClash，断开后后台静默开启（支持 SukiSU / KernelSU WebUI）

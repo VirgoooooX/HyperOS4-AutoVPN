@@ -1,0 +1,109 @@
+name: Release
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag (v + version, e.g. v1.1.0)'
+        required: true
+        type: string
+      revision:
+        description: 'Full commit SHA on main'
+        required: true
+        type: string
+      publish:
+        description: 'Publish an existing tag (recovery only)'
+        type: boolean
+        default: false
+      highlights:
+        description: 'Optional release highlights'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  cancel-in-progress: false
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  REQUESTED_REVISION: ${{ github.event_name == 'push' && github.sha || inputs.revision }}
+  PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+jobs:
+  build:
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.resolve.outputs.revision }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate revision and tag
+        id: resolve
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          REVISION=$(git rev-parse "$REQUESTED_REVISION^{commit}")
+          git merge-base --is-ancestor "$REVISION" HEAD
+          if [[ "$PUBLISH" == true ]]; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$REVISION"
+          fi
+          git checkout --detach "$REVISION"
+          prerelease=false
+          if [[ "$TAG" == *-* ]]; then prerelease=true; fi
+          echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      - name: Verify source and package release files
+        env:
+          REVISION: ${{ steps.resolve.outputs.revision }}
+          PRERELEASE: ${{ steps.resolve.outputs.prerelease }}
+          HIGHLIGHTS: ${{ inputs.highlights }}
+        run: python3 tools/release/prepare.py package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autovpn-release-files
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.event_name == 'push' || inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: autovpn-release-files
+          path: release-files
+      - name: Publish verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REVISION: ${{ needs.build.outputs.revision }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          cd release-files
+          sha256sum --check SHA256SUMS.txt
+          python3 -c 'import json,os; d=json.load(open("build-info.json")); assert d["publication"] and d["tag"]==os.environ["TAG"] and d["revision"]==os.environ["REVISION"]'
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')
+          type=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.type')
+          if [[ "$type" == tag ]]; then ref=$(gh api "repos/$GH_REPO/git/tags/$ref" --jq '.object.sha'); fi
+          test "$ref" = "$REVISION"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Release already exists"; exit 1; fi
+          flags=()
+          if [[ "$PRERELEASE" == true ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "HyperOS4-AutoVPN-$TAG.zip" SHA256SUMS.txt build-info.json --verify-tag --title "AutoVPN $TAG" --notes-file RELEASE_NOTES.md "${flags[@]}"
