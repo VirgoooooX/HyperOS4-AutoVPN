@@ -5,7 +5,7 @@
 - **Module CI（`.github/workflows/ci.yml`）**：在 `main` 推送、PR 及手动触发时运行，执行 `verification/verify.py`、Shell 语法检查（`sh -n` / `shellcheck`）并构建测试 ZIP 上传为 Artifact。
 - **Release（`.github/workflows/release.yml`）**：推送 `v<semver>` Tag 自动触发；校验 Tag 指向的提交位于 `main` 分支、版本号与 `module/module.prop` 一致、静态校验全部通过；带 `-` 后缀的 Tag 自动标记为 Pre-release。
 - **手动排演**：`workflow_dispatch` 默认 `publish=false`，可在推 Tag 前进行完整构建与产物校验排演；`publish=true` 仅用于已存在 Tag 的发布恢复，不会自动创建 Tag，也不会覆盖已有 Release。
-- **发布产物**：`HyperOS4-AutoVPN-<version>.zip`、`SHA256SUMS.txt`、`build-info.json`；Release Notes 读取对应的 `docs/releases/<version>.md`。
+- **发布产物**：`HyperOS4-AutoVPN-<version>.zip`、`SHA256SUMS.txt`、`build-info.json`、`update.json`、`RELEASE_NOTES.md`；Release Notes 读取对应的 `docs/releases/<version>.md`，`update.json` 供 SukiSU / KernelSU 原生更新与 WebUI 检查更新使用。
 
 示例：
 

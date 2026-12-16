@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.3.0
+
+- 接入 SukiSU / KernelSU 原生在线更新：`module.prop` 新增 `updateJson`，Release 发布流水线自动生成并上传 `update.json` 与 `RELEASE_NOTES.md`。
+- WebUI 新增「在线更新」卡片：支持检查 GitHub 最新 Release、预览更新说明与一键热更新（无需重刷与重启，自动保留 `config.conf` 并重载监听服务）。
+- 新增 `module/update.sh` 独立安全更新脚本：优先下载 Release ZIP 并核对 `SHA256SUMS.txt`，在缺少 `curl`/`unzip` 的设备上自动回退为 GitHub Raw 文件树 + Git Blob SHA-1 逐文件校验，更新前强制校验模块 ID、版本、必需文件与 `sh -n` 语法，采用原子替换避免半截写入。
+- `service.sh` 启动日志改为动态读取 `module.prop` 版本号。
+
 ## 1.2.0
 
 - 新增非对称缓冲防抖机制：`AWAY_DELAY`（默认 `15` 秒）防止 WiFi 闪断、双频/Mesh 漫游误开 VPN，`HOME_DELAY`（默认 `3` 秒）防止路过短暂蹭网误关 VPN；两者均支持设为 `0` 退回立即切换。

@@ -92,6 +92,18 @@ def cmd_package():
     }
     (out_dir / "build-info.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
 
+    gh_repo = os.environ.get("GH_REPO", "VirgoooooX/HyperOS4-AutoVPN")
+    release_base = "https://" + "github.com/" + gh_repo + f"/releases/download/{tag}"
+    update_meta = {
+        "version": prop["version"],
+        "versionCode": int(prop["versionCode"]),
+        "zipUrl": f"{release_base}/{name}",
+        "changelog": f"{release_base}/RELEASE_NOTES.md",
+        "sha256": sha,
+        "sha256Url": f"{release_base}/SHA256SUMS.txt",
+    }
+    (out_dir / "update.json").write_text(json.dumps(update_meta, indent=2) + "\n", encoding="utf-8")
+
     status = "Publication build" if publish else "REHEARSAL ONLY - not for distribution"
     notes_file = ROOT / "docs" / "releases" / f"{version}.md"
     summary = notes_file.read_text(encoding="utf-8").strip() if notes_file.is_file() else f"# AutoVPN for HyperOS 4 {tag}"

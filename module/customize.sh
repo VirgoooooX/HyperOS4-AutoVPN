@@ -10,5 +10,6 @@ fi
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/action.sh" 0 0 0755
+set_perm "$MODPATH/update.sh" 0 0 0755
 ui_print "- 安装完成，重启手机后自动生效"
-ui_print "- 可在 SukiSU 模块页点击 WebUI 修改 WiFi 名称和查看状态"
+ui_print "- 可在 SukiSU 模块页点击 WebUI 修改 WiFi 名称、缓冲时间与在线检查更新"

@@ -10,9 +10,10 @@ WiFi 状态变化 → Android `ConnectivityService` 日志事件 → `logcat` �
 | 静默控制 | `module/service.sh` | 仅向显式组件 `com.follow.clash/.QuickActionActivity` 发送 `START` / `STOP` Intent，避免隐式 Intent 劫持与磁贴状态反转 |
 | 安全配置 | `module/service.sh`、`module/action.sh`、`module/webroot/index.html` | 使用纯文本键值解析读取 `config.conf`（不执行 `source`），SSID 拆分时禁用通配符展开（`set -f`），缓冲秒数强制校验为 `0..600` 整数；WebUI 通过单引号安全转义与原子替换写入配置 |
 | 安装与升级 | `module/customize.sh` | 检测 `/data/adb/modules/auto_flclash_wifi/config.conf`，覆盖安装时保留用户 WiFi 配置并修正脚本权限；缺失新配置项时运行期自动回退默认值 |
+| 在线热更新 | `module/update.sh` | 供 WebUI 调用，支持 `ZIP + SHA256SUMS.txt` 主路径与 GitHub Raw + Blob SHA-1 回退路径；在 `/dev/.auto_flclash_wifi_update` 暂存校验模块 ID、版本、必需文件与 `sh -n` 语法后原子替换文件（保留 `config.conf` 与日志）并重载 `service.sh` |
 | 快捷操作 | `module/action.sh` | 供 SukiSU / KernelSU 模块页 Action 按钮调用，重载监听守护进程并回显当前 WiFi、PID、VPN 状态、缓冲设置与最近日志 |
-| 管理界面 | `module/webroot/index.html` | 通过 KernelSU / SukiSU `ksu.exec` 接口读写 `config.conf`（含离开/回家缓冲秒数）、手动触发启停与查看/清空运行日志 |
-| 模块元信息 | `module/module.prop` | 维护模块 ID（`auto_flclash_wifi`）、SemVer 版本号与 `versionCode` |
+| 管理界面 | `module/webroot/index.html` | 通过 KernelSU / SukiSU `ksu.exec` 接口读写 `config.conf`（含离开/回家缓冲秒数）、检查 GitHub Release 与一键热更新、手动触发启停与查看/清空运行日志 |
+| 模块元信息 | `module/module.prop` | 维护模块 ID（`auto_flclash_wifi`）、SemVer 版本号、`versionCode` 与 SukiSU 原生更新清单 `updateJson` |
 
 ## 设计约束与回退
 

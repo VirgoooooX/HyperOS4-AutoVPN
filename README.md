@@ -4,7 +4,7 @@
 
 AutoVPN 通过监听系统 `ConnectivityService` 网络状态事件，在连接家里 WiFi 时后台静默关闭 FlClash，断开家里 WiFi 后后台静默开启 FlClash，避免常驻自动化 App 或定时轮询带来的内存与功耗开销。
 
-当前版本：**1.2.0**（Build 3）。已在 Xiaomi 17 Pro Max（HyperOS 4 / SukiSU）上验证原生 Intent 静默启停与 `logcat` 实时事件流；长期待机功耗及不同 ROM / FlClash 版本的兼容性仍需持续观察。
+当前版本：**1.3.0**（Build 4）。已在 Xiaomi 17 Pro Max（HyperOS 4 / SukiSU）上验证原生 Intent 静默启停与 `logcat` 实时事件流；长期待机功耗及不同 ROM / FlClash 版本的兼容性仍需持续观察。
 
 ## 核心功能
 
@@ -14,9 +14,10 @@ AutoVPN 通过监听系统 `ConnectivityService` 网络状态事件，在连接�
 | 非对称缓冲防抖 | 离开（默认 15s）与回家（默认 3s）独立缓冲，闪断/漫游恢复自动取消切换，支持填 `0` 立即切换 |
 | 原生静默启停 | 直接调用 FlClash 独立 Intent（`START` / `STOP`），不弹界面、无磁贴状态反转 |
 | 多 WiFi 支持 | 支持配置多个家里 WiFi（英文逗号分隔），未配置时默认安全跳过不误切 |
-| SukiSU / KSU WebUI | 内置单文件 WebUI，可视化查看状态、编辑 SSID 与缓冲秒数、手动测试与查看日志，保存即生效 |
+| SukiSU / KSU WebUI | 内置单文件 WebUI，可视化查看状态、编辑 SSID 与缓冲秒数、检查更新、手动测试与查看日志 |
+| 双模式在线更新 | 支持 SukiSU / KernelSU 模块页原生 `updateJson` 更新提示，以及 WebUI 一键热更新（校验完整后原子覆盖并重载，无需重启、保留配置） |
 | Action 快捷重载 | 支持在模块管理页点击操作按钮一键重载守护进程并输出当前诊断信息 |
-| 升级保留配置 | 覆盖刷入新版本时自动保留原有 `config.conf`，无需重复填写 WiFi |
+| 升级保留配置 | 覆盖刷入或热更新时自动保留原有 `config.conf`，无需重复填写 WiFi |
 
 不修改 FlClash 内部配置或节点规则，不关闭系统省电与 Doze 机制，不依赖无障碍服务或常驻第三方自动化 App。
 

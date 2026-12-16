@@ -247,7 +247,8 @@ rm -f "$STATEFILE" "$PENDINGFILE" "$GENFILE"
   fi
 
   read_config
-  log_msg "监听服务启动 (v1.2.0 logcat 事件模式，离开缓冲 ${AWAY_DELAY}s / 回家缓冲 ${HOME_DELAY}s)"
+  MOD_VER=$(grep '^version=' "$MODDIR/module.prop" 2>/dev/null | head -n 1 | cut -d'=' -f2)
+  log_msg "监听服务启动 (${MOD_VER:-v1.3.0} logcat 事件模式，离开缓冲 ${AWAY_DELAY}s / 回家缓冲 ${HOME_DELAY}s)"
   printf '0\n' > "$GENFILE"
   apply_sync
 

@@ -8,15 +8,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_DIR = ROOT / "module"
 EXPECTED_ID = "auto_flclash_wifi"
+EXPECTED_REPO = "VirgoooooX/HyperOS4-AutoVPN"
 REQUIRED_FILES = [
     "module.prop",
     "customize.sh",
     "config.conf",
     "service.sh",
     "action.sh",
+    "update.sh",
     "webroot/index.html",
 ]
-SHELL_FILES = ["customize.sh", "service.sh", "action.sh"]
+SHELL_FILES = ["customize.sh", "service.sh", "action.sh", "update.sh"]
 
 
 def require(condition, message):
@@ -35,9 +37,14 @@ def parse_module_prop():
         require("=" in line, f"Malformed module.prop line: {line}")
         k, v = line.split("=", 1)
         data[k.strip()] = v.strip()
-    for key in ("id", "name", "version", "versionCode", "author", "description"):
+    for key in ("id", "name", "version", "versionCode", "author", "description", "updateJson"):
         require(data.get(key), f"Missing or empty module.prop field: {key}")
     require(data["id"] == EXPECTED_ID, f"Expected module id={EXPECTED_ID}, got {data['id']}")
+    expected_update_json = "https://" + "github.com/" + EXPECTED_REPO + "/releases/latest/download/update.json"
+    require(
+        data["updateJson"] == expected_update_json,
+        f"Unexpected updateJson in module.prop: {data['updateJson']}",
+    )
     require(
         re.fullmatch(r"v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", data["version"]),
         f"Invalid SemVer version in module.prop: {data['version']}",
@@ -80,12 +87,21 @@ def check_consistency_and_sanitization(prop):
     mod_id = prop["id"]
     customize = (MODULE_DIR / "customize.sh").read_text(encoding="utf-8")
     require(f'MODID="{mod_id}"' in customize, "customize.sh MODID does not match module.prop id")
+    require('update.sh' in customize, "customize.sh must set permissions for update.sh")
 
     webui = (MODULE_DIR / "webroot/index.html").read_text(encoding="utf-8")
     require(
         f"/data/adb/modules/{mod_id}" in webui,
         "webroot/index.html MODDIR does not match module.prop id",
     )
+    require(
+        f"REPO = '{EXPECTED_REPO}'" in webui,
+        "webroot/index.html REPO does not match EXPECTED_REPO",
+    )
+
+    updater = (MODULE_DIR / "update.sh").read_text(encoding="utf-8")
+    require(f'MODID="{mod_id}"' in updater, "update.sh MODID does not match module.prop id")
+    require(f'REPO="{EXPECTED_REPO}"' in updater, "update.sh REPO does not match EXPECTED_REPO")
 
     config = (MODULE_DIR / "config.conf").read_text(encoding="utf-8")
     m = re.search(r'(?m)^HOME_SSIDS="(.*)"$', config)
@@ -101,6 +117,7 @@ def check_consistency_and_sanitization(prop):
     require(
         '. "$CONF"' not in service
         and '. "$CONF"' not in action
+        and '. "$CONF"' not in updater
         and '. "${MODDIR}/config.conf"' not in webui,
         "Sourcing config.conf is forbidden; use key-value parsing",
     )

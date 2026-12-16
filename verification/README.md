@@ -8,12 +8,12 @@
 
 校验内容包括：
 
-- `module/` 必需文件完整性（`module.prop`、`customize.sh`、`config.conf`、`service.sh`、`action.sh`、`webroot/index.html`）。
-- `module.prop` 身份（`id=auto_flclash_wifi`）、SemVer 版本格式及 `versionCode` 合法性。
+- `module/` 必需文件完整性（`module.prop`、`customize.sh`、`config.conf`、`service.sh`、`action.sh`、`update.sh`、`webroot/index.html`）。
+- `module.prop` 身份（`id=auto_flclash_wifi`）、SemVer 版本格式、`versionCode` 与 `updateJson` 合法性。
 - `module/` 下全部文件为 UTF-8（无 BOM）且仅使用 LF 换行符。
 - Shell 脚本 Shebang（`#!/system/bin/sh`）及 POSIX `sh -n` 语法检查（Linux / macOS / CI 环境自动执行）。
-- `customize.sh` 与 `webroot/index.html` 中的模块路径与 `module.prop` ID 一致。
-- 仓库默认 `module/config.conf` 不包含个人 WiFi SSID（`HOME_SSIDS=""`）。
+- `customize.sh`、`update.sh` 与 `webroot/index.html` 中的模块路径及仓库标识一致。
+- 仓库默认 `module/config.conf` 不包含个人 WiFi SSID（`HOME_SSIDS=""`），且 `AWAY_DELAY` / `HOME_DELAY` 位于 `0..600`。
 
 ## 实机验收清单
 
