@@ -91,10 +91,19 @@ def check_consistency_and_sanitization(prop):
     m = re.search(r'(?m)^HOME_SSIDS="(.*)"$', config)
     require(m is not None, "module/config.conf missing HOME_SSIDS definition")
     require(m.group(1) == "", "module/config.conf must ship with empty HOME_SSIDS=\"\" in Git")
+    for delay_key in ("AWAY_DELAY", "HOME_DELAY"):
+        dm = re.search(rf'(?m)^{delay_key}="(\d+)"$', config)
+        require(dm is not None, f"module/config.conf missing numeric {delay_key} definition")
+        require(0 <= int(dm.group(1)) <= 600, f"module/config.conf {delay_key} out of range 0..600")
 
     service = (MODULE_DIR / "service.sh").read_text(encoding="utf-8")
-    require('. "$CONF"' not in service and '. "${MODDIR}/config.conf"' not in webui,
-            "Sourcing config.conf is forbidden; use key-value parsing")
+    action = (MODULE_DIR / "action.sh").read_text(encoding="utf-8")
+    require(
+        '. "$CONF"' not in service
+        and '. "$CONF"' not in action
+        and '. "${MODDIR}/config.conf"' not in webui,
+        "Sourcing config.conf is forbidden; use key-value parsing",
+    )
     require('com.follow.clash/.QuickActionActivity' in service and 'com.follow.clash/.QuickActionActivity' in webui,
             "Explicit FlClash component (-n com.follow.clash/.QuickActionActivity) is required")
 

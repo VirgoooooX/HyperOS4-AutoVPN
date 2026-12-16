@@ -60,7 +60,8 @@
     }
     .badge.ok { background: rgba(22,163,74,.15); color: var(--ok); }
     .badge.warn { background: rgba(217,119,6,.15); color: var(--warn); }
-    input[type="text"] {
+    input[type="text"],
+    input[type="number"] {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
@@ -69,6 +70,20 @@
       color: var(--text);
       font-size: 15px;
       margin-top: 6px;
+    }
+    .delay-grid {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .delay-item {
+      flex: 1;
+      min-width: 0;
+    }
+    .delay-item label {
+      display: block;
+      font-size: 13px;
+      color: var(--sub);
     }
     .hint { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.4; }
     .btns { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
@@ -147,6 +162,17 @@
     <label for="ssidsInput" style="font-size:14px;">家里 WiFi 名称（SSID）</label>
     <input type="text" id="ssidsInput" placeholder="例如：HomeWiFi 或 HomeWiFi,HomeWiFi_5G" />
     <div class="hint">支持多个 WiFi，用英文逗号分隔。保存后立即生效，无需重启手机。</div>
+    <div class="delay-grid">
+      <div class="delay-item">
+        <label for="awayDelayInput">离开缓冲（秒）</label>
+        <input type="number" id="awayDelayInput" min="0" max="600" step="1" placeholder="15" />
+      </div>
+      <div class="delay-item">
+        <label for="homeDelayInput">回家缓冲（秒）</label>
+        <input type="number" id="homeDelayInput" min="0" max="600" step="1" placeholder="3" />
+      </div>
+    </div>
+    <div class="hint">离开默认 15 秒防闪断/漫游误开，回家默认 3 秒防路过蹭网误关，填 0 为立即切换。</div>
     <div class="btns">
       <button class="secondary" onclick="fillCurrentWifi()">填入当前 WiFi</button>
       <button onclick="saveConfig()">保存配置</button>
@@ -214,16 +240,22 @@
           if ls /sys/class/net 2>/dev/null | grep -q '^tun[0-9]'; then echo "VPN=1"; else echo "VPN=0"; fi
           HOME_SSIDS=""
           ENABLED="1"
+          AWAY_DELAY="15"
+          HOME_DELAY="3"
           if [ -f "${MODDIR}/config.conf" ]; then
             while IFS= read -r line || [ -n "$line" ]; do
               case "$line" in
                 HOME_SSIDS=*) val=\${line#HOME_SSIDS=}; val=\${val#\\"}; val=\${val%\\"}; HOME_SSIDS="$val" ;;
                 ENABLED=*) val=\${line#ENABLED=}; val=\${val#\\"}; val=\${val%\\"}; [ "$val" = "0" ] && ENABLED="0" || ENABLED="1" ;;
+                AWAY_DELAY=*) val=\${line#AWAY_DELAY=}; val=\${val#\\"}; val=\${val%\\"}; [ -n "$val" ] && AWAY_DELAY="$val" ;;
+                HOME_DELAY=*) val=\${line#HOME_DELAY=}; val=\${val#\\"}; val=\${val%\\"}; [ -n "$val" ] && HOME_DELAY="$val" ;;
               esac
             done < "${MODDIR}/config.conf"
           fi
           printf 'CONF_SSIDS=%s\\n' "$HOME_SSIDS"
           printf 'CONF_ENABLED=%s\\n' "$ENABLED"
+          printf 'CONF_AWAY_DELAY=%s\\n' "$AWAY_DELAY"
+          printf 'CONF_HOME_DELAY=%s\\n' "$HOME_DELAY"
           echo "---LOG---"
           tail -n 25 "${MODDIR}/status.log" 2>/dev/null || echo "暂无日志"
         `);
@@ -260,6 +292,8 @@
           document.getElementById('ssidsInput').value = map.CONF_SSIDS;
         }
         document.getElementById('enabledToggle').checked = map.CONF_ENABLED !== '0';
+        document.getElementById('awayDelayInput').value = /^\d+$/.test(map.CONF_AWAY_DELAY || '') ? map.CONF_AWAY_DELAY : '15';
+        document.getElementById('homeDelayInput').value = /^\d+$/.test(map.CONF_HOME_DELAY || '') ? map.CONF_HOME_DELAY : '3';
         document.getElementById('logBox').textContent = (parts[1] || '').trim() || '暂无日志';
       } catch (e) {
         toast(e.message);
@@ -278,12 +312,24 @@
       toast('已填入：' + lastDetectedWifi);
     }
 
+    function parseDelay(id, fallback) {
+      const rawVal = document.getElementById(id).value.trim();
+      if (rawVal === '') return String(fallback);
+      const n = Number(rawVal);
+      if (!Number.isFinite(n) || n < 0) return String(fallback);
+      return String(Math.min(600, Math.floor(n)));
+    }
+
     async function saveConfig() {
       const raw = document.getElementById('ssidsInput').value.replace(/[\r\n\0"]/g, '').trim();
       const enabled = document.getElementById('enabledToggle').checked ? '1' : '0';
+      const awayDelay = parseDelay('awayDelayInput', 15);
+      const homeDelay = parseDelay('homeDelayInput', 3);
+      document.getElementById('awayDelayInput').value = awayDelay;
+      document.getElementById('homeDelayInput').value = homeDelay;
       try {
         await ksuExec(
-          `printf 'HOME_SSIDS="%s"\\nENABLED="%s"\\n' ${shSingleQuote(raw)} ${shSingleQuote(enabled)} > "${MODDIR}/config.conf.tmp" && mv -f "${MODDIR}/config.conf.tmp" "${MODDIR}/config.conf" && sh "${MODDIR}/service.sh"`
+          `printf 'HOME_SSIDS="%s"\\nENABLED="%s"\\nAWAY_DELAY="%s"\\nHOME_DELAY="%s"\\n' ${shSingleQuote(raw)} ${shSingleQuote(enabled)} ${shSingleQuote(awayDelay)} ${shSingleQuote(homeDelay)} > "${MODDIR}/config.conf.tmp" && mv -f "${MODDIR}/config.conf.tmp" "${MODDIR}/config.conf" && sh "${MODDIR}/service.sh"`
         );
         toast('已保存并重新同步');
         setTimeout(refresh, 1000);

@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.2.0
+
+- 新增非对称缓冲防抖机制：`AWAY_DELAY`（默认 `15` 秒）防止 WiFi 闪断、双频/Mesh 漫游误开 VPN，`HOME_DELAY`（默认 `3` 秒）防止路过短暂蹭网误关 VPN；两者均支持设为 `0` 退回立即切换。
+- 改用可取消后台定时器（配合代次标识与二次复核）替代主循环直接 `sleep`，不阻塞 `logcat` 事件流；缓冲期内 WiFi 恢复即自动取消待执行切换并输出明确日志。
+- 已生效状态落盘至 `/dev/.auto_flclash_wifi.state`，保持“手动优先”且开机首次同步、WebUI 保存配置与 Action 重载仍即时生效。
+- SukiSU / KernelSU WebUI 新增「离开缓冲（秒）」与「回家缓冲（秒）」配置项；`action.sh` 同步回显当前缓冲设置；旧版 `config.conf` 覆盖升级自动回退默认值。
+
 ## 1.1.0
 
 - 将事件监听从 `ip monitor addr` 切换为 `logcat -b main -T 1 -s ConnectivityService:D` 配合 `-e` 底层正则过滤，解决部分 Android `iproute2` 管道 4 KB 块缓冲导致无法实时触发的问题。
